@@ -713,3 +713,144 @@ select:focus {
     color: #004b7c;
     font-weight: 700;
 }
+
+/* =====================================================================
+   OPTIMASI TAMPILAN MOBILE / HANDPHONE (LAYAR <= 768px)
+   ===================================================================== */
+@media (max-width: 768px) {
+    /* 1. Rapikan Topbar & matikan sticky agar layar baca lebih luas */
+    .white-topbar {
+        position: static;
+        padding: 0.75rem 1rem;
+        gap: 0.75rem;
+    }
+
+    .its-logo {
+        height: 36px;
+    }
+
+    .brand-title {
+        font-size: 0.98rem;
+    }
+
+    .brand-subtitle {
+        font-size: 0.72rem;
+    }
+
+    .topbar-nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.35rem;
+    }
+
+    .top-link {
+        flex: 1;
+        text-align: center;
+        padding: 0.4rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    /* 2. Sesuaikan Halaman Home */
+    .home-main {
+        padding: 1.5rem 1rem;
+        align-items: flex-start;
+    }
+
+    .hero-content h1 {
+        font-size: 2rem;
+    }
+
+    .subtitle {
+        font-size: 0.98rem;
+    }
+
+    .state-buttons {
+        gap: 0.6rem;
+    }
+
+    .btn-pill {
+        flex: 1;
+        text-align: center;
+        padding: 0.6rem 1rem;
+        font-size: 0.92rem;
+    }
+
+    /* 3. Maksimalkan lebar area kartu di halaman kalkulator */
+    .calc-wrapper {
+        margin: 1rem auto;
+        padding: 0 0.75rem 2.5rem;
+    }
+
+    .card {
+        padding: 1rem;
+        border-radius: 10px;
+    }
+
+    .card-header h2 {
+        font-size: 0.98rem;
+    }
+
+    /* 4. Cegah kolom matriks 3 & 4 state terjepit (aktifkan horizontal scroll) */
+    .matrix-input-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.25rem;
+    }
+
+    .matrix-input-table {
+        min-width: 440px;
+    }
+
+    .matrix-input-table input {
+        min-width: 56px;
+        font-size: 16px; /* Mencegah auto-zoom browser HP saat mengetik angka */
+        padding: 0.4rem 0.25rem;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+        font-size: 16px;
+    }
+
+    /* 5. Sesuaikan tinggi kotak State Diagram & kontrol animasi */
+    .diagram-stage {
+        min-height: 270px;
+    }
+
+    .sim-controls {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .speed-control {
+        flex: 1;
+        justify-content: space-between;
+    }
+
+    .speed-control input[type="range"] {
+        width: 100%;
+        max-width: 130px;
+    }
+
+    /* 6. Buat Pohon ETA tetap besar & bisa di-scroll ke samping */
+    .eta-stage {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #etaTreeSvg {
+        min-width: 860px;
+        height: auto;
+    }
+
+    /* 7. Perkecil tinggi grafik TDSP agar pas di layar HP */
+    .chart-box {
+        height: 260px;
+    }
+
+    .limiting-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
