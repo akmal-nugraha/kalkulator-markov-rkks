@@ -213,7 +213,6 @@ body.calc-page {
     padding: 0 1.25rem 3rem;
 }
 
-/* align-items: start mencegah kotak putih kosong di bawah kartu yang lebih pendek */
 .split-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -262,15 +261,16 @@ body.calc-page {
 /* Tombol Kontrol Simulasi & Ekspor */
 .sim-controls {
     display: flex;
-    gap: 0.4rem;
+    gap: 0.45rem;
     align-items: center;
+    flex-wrap: wrap;
 }
 
 .btn-sim {
     background: #005894;
     color: #ffffff;
     border: none;
-    padding: 0.35rem 0.8rem;
+    padding: 0.35rem 0.85rem;
     border-radius: 6px;
     font-size: 0.8rem;
     font-weight: 700;
@@ -294,6 +294,42 @@ body.calc-page {
 
 .btn-sim-sec:hover {
     background: #cbd5e1;
+}
+
+.btn-sim:disabled,
+.btn-sim-sec:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.speed-control {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.speed-control input[type="range"] {
+    width: 95px;
+    accent-color: #005894;
+    cursor: pointer;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+#simSpeedLabel {
+    min-width: 34px;
+    text-align: right;
+    font-family: 'Consolas', monospace;
+    color: #004b7c;
+    font-weight: 700;
 }
 
 .btn-export {
@@ -536,7 +572,8 @@ select:focus {
 /* Area Pohon ETA */
 .eta-stage {
     width: 100%;
-    overflow-x: auto;
+    max-height: 620px;
+    overflow: auto;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
@@ -677,48 +714,10 @@ select:focus {
     }
 }
 
-/* Kontrol Play, Pause, dan Slider Speed */
-.btn-sim:disabled,
-.btn-sim-sec:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.speed-control {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    padding: 0.3rem 0.65rem;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #334155;
-}
-
-.speed-control input[type="range"] {
-    width: 95px;
-    accent-color: #005894;
-    cursor: pointer;
-    padding: 0;
-    border: none;
-    background: transparent;
-}
-
-#simSpeedLabel {
-    min-width: 34px;
-    text-align: right;
-    font-family: 'Consolas', monospace;
-    color: #004b7c;
-    font-weight: 700;
-}
-
 /* =====================================================================
    OPTIMASI TAMPILAN MOBILE / HANDPHONE (LAYAR <= 768px)
    ===================================================================== */
 @media (max-width: 768px) {
-    /* 1. Rapikan Topbar & matikan sticky agar layar baca lebih luas */
     .white-topbar {
         position: static;
         padding: 0.75rem 1rem;
@@ -750,7 +749,6 @@ select:focus {
         font-size: 0.8rem;
     }
 
-    /* 2. Sesuaikan Halaman Home */
     .home-main {
         padding: 1.5rem 1rem;
         align-items: flex-start;
@@ -775,7 +773,6 @@ select:focus {
         font-size: 0.92rem;
     }
 
-    /* 3. Maksimalkan lebar area kartu di halaman kalkulator */
     .calc-wrapper {
         margin: 1rem auto;
         padding: 0 0.75rem 2.5rem;
@@ -790,7 +787,6 @@ select:focus {
         font-size: 0.98rem;
     }
 
-    /* 4. Cegah kolom matriks 3 & 4 state terjepit (aktifkan horizontal scroll) */
     .matrix-input-wrap {
         width: 100%;
         overflow-x: auto;
@@ -804,7 +800,7 @@ select:focus {
 
     .matrix-input-table input {
         min-width: 56px;
-        font-size: 16px; /* Mencegah auto-zoom browser HP saat mengetik angka */
+        font-size: 16px;
         padding: 0.4rem 0.25rem;
     }
 
@@ -814,7 +810,6 @@ select:focus {
         font-size: 16px;
     }
 
-    /* 5. Sesuaikan tinggi kotak State Diagram & kontrol animasi */
     .diagram-stage {
         min-height: 270px;
     }
@@ -834,18 +829,11 @@ select:focus {
         max-width: 130px;
     }
 
-    /* 6. Buat Pohon ETA tetap besar & bisa di-scroll ke samping */
     .eta-stage {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
 
-    #etaTreeSvg {
-        min-width: 860px;
-        height: auto;
-    }
-
-    /* 7. Perkecil tinggi grafik TDSP agar pas di layar HP */
     .chart-box {
         height: 260px;
     }
