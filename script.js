@@ -26,6 +26,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const inputPnStep = document.getElementById("inputPnStep");
     const absorbingStateSelect = document.getElementById("absorbingStateSelect");
 
+    // Kontrol ETA (Input Interval & Tombol Start)
+    const inputEtaInterval = document.getElementById("inputEtaInterval");
+    const btnEtaStart = document.getElementById("btnEtaStart");
+    if (inputEtaInterval) {
+        inputEtaInterval.value = numStates === 2 ? 3 : 2;
+    }
+
     // Variabel State Simulasi Partikel Markov
     let simState = 0;
     let simStepCount = 0;
@@ -36,17 +43,27 @@ document.addEventListener("DOMContentLoaded", () => {
     let simSpeed = 1.0;
 
     // Variabel Animasi Pohon ETA
-    let etaVisibleLevel = numStates === 2 ? 4 : 2;
     let etaAnimating = false;
     let etaAnimRafId = null;
     let etaNextStepTimer = null;
+
+    function getEtaTargetIntervals() {
+        if (!inputEtaInterval) return numStates === 2 ? 3 : 2;
+        const maxAllowed = numStates === 4 ? 10 : 10;
+        let val = parseInt(inputEtaInterval.value, 10);
+        if (isNaN(val) || val < 1) val = 1;
+        if (val > maxAllowed) {
+            val = maxAllowed;
+            inputEtaInterval.value = maxAllowed;
+        }
+        return val;
+    }
 
     // 1. Bangun Form Input Dinamis
     function buildInputForms() {
         const defaultNames = ["Normal", "Degraded", "Gagal", "Rusak Total"];
         const stateOptions = ["Normal", "Degraded", "Gagal", "Standby", "Rusak Total"];
 
-        // Nama State menggunakan Dropdown
         stateNamesGrid.innerHTML = "";
         for (let i = 0; i < numStates; i++) {
             const div = document.createElement("div");
@@ -62,7 +79,6 @@ document.addEventListener("DOMContentLoaded", () => {
             stateNamesGrid.appendChild(div);
         }
 
-        // Matriks P (n x n)
         let tableHtml = `<table class="matrix-input-table"><thead><tr><th>Dari \\ Ke</th>`;
         for (let j = 0; j < numStates; j++) {
             tableHtml += `<th id="colHead_${j}">S${j + 1}</th>`;
@@ -84,7 +100,6 @@ document.addEventListener("DOMContentLoaded", () => {
         tableHtml += `</tbody></table>`;
         matrixInputContainer.innerHTML = tableHtml;
 
-        // Kondisi Awal Utama P_A(0) menggunakan Input Angka
         initialProbContainer.innerHTML = "";
         for (let i = 0; i < numStates; i++) {
             const div = document.createElement("div");
@@ -96,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
             initialProbContainer.appendChild(div);
         }
 
-        // Kondisi Awal Kedua P_B(0) menggunakan Input Angka
         initialProbBContainer.innerHTML = "";
         for (let i = 0; i < numStates; i++) {
             const div = document.createElement("div");
@@ -108,7 +122,6 @@ document.addEventListener("DOMContentLoaded", () => {
             initialProbBContainer.appendChild(div);
         }
 
-        // Listener Toggle Perbandingan P_B(0)
         enableCompareP0.addEventListener("change", () => {
             if (enableCompareP0.checked) {
                 compareP0Wrapper.classList.remove("hidden");
@@ -118,34 +131,34 @@ document.addEventListener("DOMContentLoaded", () => {
             runFullCalculation();
         });
 
-        // Listener perubahan angka matriks & P(0)
         document.querySelectorAll(".matrix-cell").forEach(el => {
             el.addEventListener("input", () => {
                 updateRowSumsAndPreview();
                 drawStateDiagram();
-                renderEtaTree(etaVisibleLevel, false);
+                stopEtaAnimation();
+                renderEtaTree(getEtaTargetIntervals(), getEtaTargetIntervals(), false);
             });
         });
 
         document.querySelectorAll(".p0-cell, .p0b-cell").forEach(el => {
             el.addEventListener("input", () => {
                 resetParticleSimulation();
-                renderEtaTree(etaVisibleLevel, false);
+                stopEtaAnimation();
+                renderEtaTree(getEtaTargetIntervals(), getEtaTargetIntervals(), false);
             });
         });
 
-        // Listener perubahan dropdown Nama State
         for (let i = 0; i < numStates; i++) {
             document.getElementById(`stateName_${i}`).addEventListener("change", () => {
                 syncHeaderNames();
                 syncAbsorbingDropdown();
                 drawStateDiagram();
-                renderEtaTree(etaVisibleLevel, false);
+                stopEtaAnimation();
+                renderEtaTree(getEtaTargetIntervals(), getEtaTargetIntervals(), false);
                 runFullCalculation();
             });
         }
 
-        // Listener perubahan pilihan Absorbing State
         if (absorbingStateSelect) {
             absorbingStateSelect.addEventListener("change", () => {
                 const data = readInputs();
@@ -483,7 +496,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const totalLen = pathEl.getTotalLength();
-        // Kecepatan berbanding terbalik dengan durasi (semakin ke kanan, durasi makin singkat)
         const baseDuration = 600;
         const duration = Math.max(120, baseDuration / simSpeed);
         const startTime = performance.now();
@@ -571,29 +583,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // =========================================================================
     // POHON KEJADIAN (EVENT TREE ANALYSIS / ETA)
-    // Animasi: Garis muncul dari kiri ke kanan -> lalu muncul state-nya -> dst.
+    // Input: Interval (angka) & Tombol Start (animasi kiri ke kanan -> state)
     // =========================================================================
     function stopEtaAnimation() {
         etaAnimating = false;
         if (etaAnimRafId) cancelAnimationFrame(etaAnimRafId);
         if (etaNextStepTimer) clearTimeout(etaNextStepTimer);
-        const btnPlay = document.getElementById("btnEtaPlay");
-        if (btnPlay) btnPlay.textContent = "Animasi Pohon";
+        if (btnEtaStart) {
+            btnEtaStart.disabled = false;
+            btnEtaStart.textContent = "Start";
+        }
     }
 
-    function renderEtaTree(targetLevel, animateThisLevel = false, onLevelComplete = null) {
+    function renderEtaTree(targetLevel, totalLevels, animateThisLevel = false, onLevelComplete = null) {
         const svg = document.getElementById("etaTreeSvg");
         const desc = document.getElementById("etaDescription");
         if (!svg) return;
 
         const { names, P, P0 } = readInputs();
-        const maxLevels = numStates === 2 ? 4 : 2;
-        if (targetLevel > maxLevels) targetLevel = maxLevels;
-        etaVisibleLevel = targetLevel;
+        if (targetLevel > totalLevels) targetLevel = totalLevels;
 
-        desc.innerHTML = numStates === 2
-            ? `Menampilkan percabangan kejadian untuk sistem <strong>2 State</strong> hingga <strong>4 interval</strong> (16 lintasan akhir).`
-            : `Menampilkan percabangan kejadian untuk sistem <strong>${numStates} State</strong> hingga <strong>${maxLevels} interval</strong> agar setiap cabang terbaca jelas.`;
+        const totalLeafPaths = Math.pow(numStates, totalLevels);
+        desc.innerHTML = `Menampilkan percabangan kejadian untuk sistem <strong>${numStates} State</strong> hingga <strong>${totalLevels} interval</strong> (${totalLeafPaths} lintasan akhir).`;
 
         let rootIdx = 0;
         let maxP0 = -1;
@@ -604,13 +615,17 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        const width = 1180;
-        const height = 540;
-        const marginX = 95;
-        const levelGap = (width - 2 * marginX - 155) / maxLevels;
+        const width = Math.max(1180, 260 + totalLevels * 230);
+        const height = Math.max(520, totalLeafPaths * 28 + 70);
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.style.minWidth = `${width}px`;
+        svg.style.height = `${height}px`;
+
+        const marginX = 90;
+        const levelGap = (width - 2 * marginX - 180) / Math.max(1, totalLevels);
 
         const levels = [[{ state: rootIdx, prob: 1, parentIdx: null, transProb: 1 }]];
-        for (let lv = 1; lv <= maxLevels; lv++) {
+        for (let lv = 1; lv <= totalLevels; lv++) {
             const prevNodes = levels[lv - 1];
             const curNodes = [];
             prevNodes.forEach((pNode, pIdx) => {
@@ -653,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const parent = prevNodes[nd.parentIdx];
                 const len = Math.hypot(nd.x - parent.x, nd.y - parent.y);
                 const strokeColor = isAnimatedLv ? "#f59e0b" : "#94a3b8";
-                const strokeW = isAnimatedLv ? 2.4 : 1.5;
+                const strokeW = isAnimatedLv ? 2.4 : 1.4;
 
                 const dashAttr = isAnimatedLv
                     ? `class="eta-anim-line" data-len="${len.toFixed(1)}" stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${len.toFixed(1)}"`
@@ -662,7 +677,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 out += `<line x1="${parent.x}" y1="${parent.y}" x2="${nd.x}" y2="${nd.y}"
                               stroke="${strokeColor}" stroke-width="${strokeW}" ${dashAttr} />`;
 
-                if (lv <= 3) {
+                if (curNodes.length <= 32) {
                     const mx = (parent.x + nd.x) / 2;
                     const my = (parent.y + nd.y) / 2 - 4;
                     const labelVis = isAnimatedLv ? `class="eta-anim-edge-label" opacity="0"` : ``;
@@ -673,7 +688,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         for (let lv = 0; lv <= targetLevel; lv++) {
             const curNodes = levels[lv];
-            const nodeR = lv >= 3 ? 7 : 11;
+            const nodeR = curNodes.length > 16 ? 7 : 11;
             const isAnimatedLv = animateThisLevel && lv === targetLevel && lv > 0;
             const nodeGroupAttr = isAnimatedLv ? `class="eta-anim-node" opacity="0"` : ``;
 
@@ -682,7 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 out += `<g ${nodeGroupAttr}>`;
                 out += `<circle cx="${nd.x}" cy="${nd.y}" r="${nodeR}" fill="${col}" stroke="#ffffff" stroke-width="1.5" />`;
 
-                if (lv <= 2) {
+                if (curNodes.length <= 16) {
                     out += `<text x="${nd.x}" y="${nd.y + 3.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">S${nd.state + 1}</text>`;
                 }
 
@@ -742,45 +757,40 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    document.getElementById("btnEtaPlay").addEventListener("click", (e) => {
-        const maxLevels = numStates === 2 ? 4 : 2;
-        if (etaAnimating) {
+    if (inputEtaInterval) {
+        inputEtaInterval.addEventListener("input", () => {
             stopEtaAnimation();
-            return;
-        }
+            const target = getEtaTargetIntervals();
+            renderEtaTree(target, target, false);
+        });
+    }
 
-        etaAnimating = true;
-        e.target.textContent = "Hentikan";
-        let currentLv = 0;
+    if (btnEtaStart) {
+        btnEtaStart.addEventListener("click", () => {
+            stopEtaAnimation();
+            const totalLevels = getEtaTargetIntervals();
 
-        function playNextLevel() {
-            if (!etaAnimating) return;
-            renderEtaTree(currentLv, currentLv > 0, () => {
+            etaAnimating = true;
+            btnEtaStart.disabled = true;
+            btnEtaStart.textContent = "Berjalan...";
+            let currentLv = 0;
+
+            function playNextLevel() {
                 if (!etaAnimating) return;
-                if (currentLv < maxLevels) {
-                    currentLv++;
-                    etaNextStepTimer = setTimeout(playNextLevel, currentLv === 1 ? 350 : 250);
-                } else {
-                    stopEtaAnimation();
-                }
-            });
-        }
+                renderEtaTree(currentLv, totalLevels, currentLv > 0, () => {
+                    if (!etaAnimating) return;
+                    if (currentLv < totalLevels) {
+                        currentLv++;
+                        etaNextStepTimer = setTimeout(playNextLevel, currentLv === 1 ? 350 : 250);
+                    } else {
+                        stopEtaAnimation();
+                    }
+                });
+            }
 
-        playNextLevel();
-    });
-
-    document.getElementById("btnEtaStep").addEventListener("click", () => {
-        stopEtaAnimation();
-        const maxLevels = numStates === 2 ? 4 : 2;
-        const nextLv = etaVisibleLevel < maxLevels ? etaVisibleLevel + 1 : 0;
-        renderEtaTree(nextLv, nextLv > 0);
-    });
-
-    document.getElementById("btnEtaReset").addEventListener("click", () => {
-        stopEtaAnimation();
-        const maxLevels = numStates === 2 ? 4 : 2;
-        renderEtaTree(maxLevels, false);
-    });
+            playNextLevel();
+        });
+    }
 
     // =========================================================================
     // FUNGSI ALJABAR MATRIKS & INVERS
@@ -1005,8 +1015,9 @@ document.addEventListener("DOMContentLoaded", () => {
         renderAbsorbingAnalysis(data.P, data.names, data.P0, data.unit);
 
         // Pohon ETA
-        const maxLevels = numStates === 2 ? 4 : 2;
-        renderEtaTree(maxLevels, false);
+        stopEtaAnimation();
+        const targetEta = getEtaTargetIntervals();
+        renderEtaTree(targetEta, targetEta, false);
 
         // Simpan ringkasan untuk Ekspor CSV
         lastCalculationSummary = {
